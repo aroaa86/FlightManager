@@ -29,7 +29,7 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev cmake \
             libffi-dev libssl-dev libltdl-dev patch automake \
             python3-pip python3-setuptools python3-wheel \
-            build-essential ccache lld
+            build-essential ccache lld aidl
 
       - name: Install Buildozer and Cython
         run: |
@@ -37,8 +37,11 @@ jobs:
           pip install "Cython<3.0" buildozer==1.5.0
 
       - name: Build debug APK with Buildozer
+        env:
+          ANDROID_SDK_ROOT: ${{ github.workspace }}/.buildozer/android/platform/android-sdk
+          ANDROID_HOME: ${{ github.workspace }}/.buildozer/android/platform/android-sdk
         run: |
-          buildozer -v android debug
+          yes | buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
