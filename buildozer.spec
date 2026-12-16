@@ -22,7 +22,7 @@ source.include_exts = py,kv,png,jpg,jpeg,db,json,ttf,atlas
 source.exclude_exts = spec,md,txt
 
 # (list) List of directory to exclude (let empty to not exclude anything)
-source.exclude_dirs = tests,bin,.buildozer,.venv,__pycache__,.git,.github,.idea,.ipynb_checkpoints
+source.exclude_dirs = tests,bin,.buildozer,.venv,__pycache__,.git,.github,.idea,recipes,.ipynb_checkpoints
 
 # (list) List of exclusions using pattern matching
 # Do not prefix with './'
@@ -291,13 +291,13 @@ android.allow_backup = True
 p4a.branch = develop
 
 # (str) python-for-android specific commit to use, defaults to HEAD, must be within p4a.branch
-#p4a.commit = HEAD
+p4a.commit = 9205f9f4ba8596f55dd2842750b42f3b5729ca2f
 
 # (str) python-for-android git clone directory (if empty, it will be automatically cloned from github)
 #p4a.source_dir =
 
 # (str) The directory in which python-for-android should look for your own build recipes (if any)
-#p4a.local_recipes =
+p4a.local_recipes = ../../../../recipes
 
 # (str) Filename to the hook for p4a
 #p4a.hook =
