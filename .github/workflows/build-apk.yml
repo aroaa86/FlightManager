@@ -34,12 +34,14 @@ jobs:
       - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip
-          pip install "Cython<3.0" buildozer==1.5.0
+          pip install "Cython>=0.29.36,<3.0" buildozer==1.5.0
 
       - name: Build debug APK with Buildozer
         env:
           ANDROID_SDK_ROOT: ${{ github.workspace }}/.buildozer/android/platform/android-sdk
           ANDROID_HOME: ${{ github.workspace }}/.buildozer/android/platform/android-sdk
+          # Evita usar Python do sistema incompat?vel com receitas/compila??o
+          USE_PYTHON3: "1"
         run: |
           yes | buildozer -v android debug
 
