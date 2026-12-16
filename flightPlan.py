@@ -1,6 +1,5 @@
 from kivy.app import App
 from kivy.uix.textinput import TextInput
-from kivymd.app import MDApp
 from kivy.lang import Builder
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -15,12 +14,26 @@ from kivy.uix.image import Image
 from kivy.utils import platform
 from datetime import datetime
 import datetime as dt
-try:
-    from kivymd.toast import toast
-except Exception:
-    from kivy.utils import platform as _platform
-    def toast(text, duration=2):
+def toast(text, duration=2):
+    # Tenta usar KivyMD se dispon?vel; sen?o usa fallback simples.
+    try:
+        from kivymd.toast import toast as _md_toast
+        _md_toast(text, duration=duration)
+        return
+    except Exception:
+        pass
+    try:
+        from kivy.clock import Clock
+        from kivy.uix.label import Label
+        lbl = Label(text=str(text), size_hint=(None, None), padding=(16, 10))
+        lbl.texture_update()
+        lbl.size = (lbl.texture_size[0] + 20, lbl.texture_size[1] + 16)
+        lbl.pos = ((Window.width - lbl.width) / 2, Window.height * 0.1)
+        Window.add_widget(lbl)
+        Clock.schedule_once(lambda dt: Window.remove_widget(lbl), float(duration or 2))
+    except Exception:
         print(f"[TOAST] {text}")
+
 import sqlite3
 import time
 import os
@@ -368,7 +381,7 @@ class MainWindow(Screen):
 
         self.imagem = Image(source=resource_path('alerta1.jpg'))
         self.continua = Button(text='Não', size_hint=(0.5, 0.60), on_release=self.pop.dismiss)
-        self.botao.add_widget(Button(text='Sim', size_hint=(0.5, 0.60), on_release=MDApp.get_running_app().stop))
+        self.botao.add_widget(Button(text='Sim', size_hint=(0.5, 0.60), on_release=App.get_running_app().stop))
 
         self.botao.add_widget(self.continua)
 
@@ -965,7 +978,7 @@ class WindowManager(ScreenManager):
 kv = Builder.load_file(resource_path("my.kv"))
 
 
-class FlightManager(MDApp):
+class FlightManager(App):
     title = 'flightPlan'
 
     def __init__(self, **kwargs):
@@ -973,9 +986,9 @@ class FlightManager(MDApp):
         self.id_voo_atual = None
 
     def build(self):
-        # Compat?vel com KivyMD 1.1.x e 1.2.x
+        # Tema escuro simples sem depend?ncia de KivyMD
         try:
-            self.theme_cls.theme_style = 'Dark'
+            Window.clearcolor = (0.08, 0.08, 0.08, 1)
         except Exception:
             pass
         # Ajustes para Android/telas pequenas
