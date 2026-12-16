@@ -34,7 +34,7 @@ jobs:
       - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade "pip<24.1" "setuptools<70" wheel
-          pip install "Cython>=0.29.36,<3.0" buildozer==1.5.0 virtualenv
+          pip install "Cython==0.29.36" "buildozer==1.5.0" "virtualenv<20.30" 
 
       - name: Build debug APK with Buildozer
         env:

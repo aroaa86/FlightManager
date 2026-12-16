@@ -15,8 +15,12 @@ from kivy.uix.image import Image
 from kivy.utils import platform
 from datetime import datetime
 import datetime as dt
-from kivymd.theming import ThemeManager
-from kivymd.toast import toast
+try:
+    from kivymd.toast import toast
+except Exception:
+    from kivy.utils import platform as _platform
+    def toast(text, duration=2):
+        print(f"[TOAST] {text}")
 import sqlite3
 import time
 import os
@@ -962,7 +966,6 @@ kv = Builder.load_file(resource_path("my.kv"))
 
 
 class FlightManager(MDApp):
-    theme_cls = ThemeManager()
     title = 'flightPlan'
 
     def __init__(self, **kwargs):
@@ -970,7 +973,11 @@ class FlightManager(MDApp):
         self.id_voo_atual = None
 
     def build(self):
-        self.theme_cls.theme_style = 'Dark'
+        # Compat?vel com KivyMD 1.1.x e 1.2.x
+        try:
+            self.theme_cls.theme_style = 'Dark'
+        except Exception:
+            pass
         # Ajustes para Android/telas pequenas
         try:
             Window.softinput_mode = 'below_target'
