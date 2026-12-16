@@ -56,3 +56,4 @@ diff '--color=auto' -uNr thorvg/src/loaders/external_webp/meson.build thorvg.mod
        )]
 -endif
 +endif
+\ No newline at end of file
