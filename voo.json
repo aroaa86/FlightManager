@@ -1,0 +1,22 @@
+{
+    "AD/Partida": "FNME",
+    "AD/Chegada": "FNUB",
+    "Nível de voo": "200",
+    "Radial/Rumo": "266º",
+    "Altitude de transição": "9000",
+    "Nível de transição": "110",
+    "MEA": "10200",
+    "MSA": "10000",
+    "Aeronave": "T-270",
+    "waypoints": {
+        "ct340": "10",
+        "liram": "23",
+        "fnlu": "30",
+        "aprig": "72",
+        "votal": "15",
+        "netil": "18",
+        "fnme": "26",
+        "un187": "49",
+        "fnub": "21"
+    }
+}

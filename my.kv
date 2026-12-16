@@ -1,0 +1,966 @@
+#:import dp kivy.metrics.dp
+#:import sp kivy.metrics.sp
+<Button>:
+    font_size: '16sp'
+    color: 0.3, 0.6, 0.7, 1
+    size_hint: 0.18, 0.08
+    #background_normal: ''
+    #canvas.before:
+        #Color:
+            #rgba: self.color
+        #RoundedRectangle:
+            #size: self.width+20, self.height
+            #pos: self.pos
+            #radius:[20,2,20,2]
+
+WindowManager:
+    MainWindow:
+    SecondWindow:
+    ThirdWindow:
+    FourthWindow:
+    FifthWindow:
+
+<MainWindow>:
+    name: "Flight Plan"
+
+    FloatLayout:
+        cols: 1
+        canvas.before:
+            Color:
+                rgba: 0.3, 0.6, 0.7, 0.2
+            RoundedRectangle:
+                size: self.width, self.height/5
+                pos: self.pos
+                radius:[40,40,0,0]
+
+        FloatLayout:
+            rows: 2
+            Image:
+                source: 'ma60-f.jpg'
+                allow_stretch: True
+                keep_ratio: True
+                size_hint: 0.9, 0.65
+                pos_hint: {"center_x": 0.5, "center_y": 0.58}
+
+            Label:
+                text: "GESTOR DE VOO"
+                font_size: '22sp'
+                bold: True
+                size_hint: 0.9, 0.1
+                pos_hint: {"center_x": 0.5, "top": 0.96}
+
+        BoxLayout:
+            orientation: 'horizontal'
+            size_hint: 0.94, 0.1
+            pos_hint: {"center_x": 0.5, "y": 0.04}
+            spacing: dp(8)
+
+            Button:
+                size_hint: 1, 1
+                text: "Procurar"
+                on_release:
+                    app.root.current = "procurar"
+                    root.manager.transition.direction = "left"
+            Button:
+                size_hint: 1, 1
+                text: "Iniciar"
+                on_release:
+                    root.iniciar_voo()
+            Button:
+                size_hint: 1, 1
+                text: "Novo"
+                on_release:
+                    app.root.current = "New Plan"
+                    root.manager.transition.direction = "left"
+            Button:
+                size_hint: 1, 1
+                text: "Sair"
+                on_release:
+                    app.root.get_screen('Flight Plan').sair(root)
+
+<SecondWindow>:
+    name: "New Plan"
+
+    partida: partida
+    destino: destino
+    mea: mea
+    msa: msa
+    nivelDeTransicao: nivelDeTransicao
+    altitudeDeTransicao: altitudeDeTransicao
+    radialRumo: radialRumo
+    nivelDeVoo: nivelDeVoo
+    aeronave: aeronave
+
+    BoxLayout:
+        orientation: 'vertical'
+        padding: dp(12)
+        spacing: dp(8)
+
+        Label:
+            text: "Novo Plano de Voo"
+            size_hint_y: None
+            height: dp(40)
+            font_size: '20sp'
+            bold: True
+
+        ScrollView:
+            do_scroll_x: False
+
+            GridLayout:
+                cols: 1
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(8)
+                padding: [0, dp(4), 0, dp(8)]
+
+                GridLayout:
+                    cols: 2
+                    size_hint_y: None
+                    height: self.minimum_height
+                    row_default_height: dp(44)
+                    row_force_default: True
+                    spacing: dp(8)
+
+                    Label:
+                        text: "AD de partida"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: partida
+                        multiline: False
+                        write_tab: False
+
+                    Label:
+                        text: "AD de chegada"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: destino
+                        multiline: False
+                        write_tab: False
+
+                    Label:
+                        text: "Aeronave"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: aeronave
+                        multiline: False
+                        write_tab: False
+
+                    Label:
+                        text: "Nível de voo"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: nivelDeVoo
+                        multiline: False
+                        input_filter: 'int'
+                        write_tab: False
+
+                    Label:
+                        text: "Radial/Rumo"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: radialRumo
+                        multiline: False
+                        write_tab: False
+
+                    Label:
+                        text: "Alt. transição"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: altitudeDeTransicao
+                        multiline: False
+                        input_filter: 'int'
+                        write_tab: False
+
+                    Label:
+                        text: "Nív. transição"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: nivelDeTransicao
+                        multiline: False
+                        input_filter: 'int'
+                        write_tab: False
+
+                    Label:
+                        text: "MEA"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: mea
+                        multiline: False
+                        input_filter: 'int'
+                        write_tab: False
+
+                    Label:
+                        text: "MSA"
+                        text_size: self.size
+                        halign: 'left'
+                        valign: 'middle'
+                    TextInput:
+                        id: msa
+                        multiline: False
+                        input_filter: 'int'
+                        write_tab: False
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(52)
+            spacing: dp(10)
+
+            Button:
+                text: "Voltar"
+                on_release:
+                    app.root.current = "Flight Plan"
+                    root.manager.transition.direction = "right"
+
+            Button:
+                text: "Avançar"
+                on_release:
+                    root.avancar()
+                    app.root.current = "Waypoints"
+                    root.manager.transition.direction = "left"
+
+
+<ThirdWindow>:
+    name: "Waypoints"
+
+    wypt: wypt
+    estima: estima
+    lista: lista
+
+    BoxLayout:
+        orientation: 'vertical'
+        padding: dp(12)
+        spacing: dp(8)
+
+        Label:
+            text: "INSERIR WAYPOINT"
+            size_hint_y: None
+            height: dp(40)
+            font_size: '20sp'
+            bold: True
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(8)
+
+            BoxLayout:
+                orientation: 'vertical'
+                size_hint_x: 0.55
+                Label:
+                    text: "Waypoint"
+                    size_hint_y: None
+                    height: dp(16)
+                    font_size: '12sp'
+                TextInput:
+                    id: wypt
+                    multiline: False
+                    write_tab: False
+
+            BoxLayout:
+                orientation: 'vertical'
+                size_hint_x: 0.30
+                Label:
+                    text: "Estima (min)"
+                    size_hint_y: None
+                    height: dp(16)
+                    font_size: '12sp'
+                TextInput:
+                    id: estima
+                    hint_text: "min"
+                    multiline: False
+                    input_filter: 'int'
+                    write_tab: False
+
+            Button:
+                text: "+"
+                size_hint_x: None
+                width: dp(48)
+                on_release:
+                    root.add_waypoint()
+
+        Label:
+            id: lista
+            text: "Waypoints adicionados"
+            size_hint_y: None
+            height: dp(24)
+            font_size: '14sp'
+
+        ScrollView:
+            do_scroll_x: False
+            GridLayout:
+                id: box
+                cols: 1
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(4)
+                padding: [0, dp(4)]
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(52)
+            spacing: dp(10)
+
+            Button:
+                text: "Voltar"
+                on_release:
+                    app.root.current = "New Plan"
+                    root.manager.transition.direction = "right"
+
+            Button:
+                text: "Avançar"
+                on_release:
+                    root.avancar()
+                    app.root.current = "voo"
+                    root.manager.transition.direction = "left"
+
+
+<FourthWindow>:
+    name: "voo"
+
+    arranque: arranque
+    descolagem: descolagem
+    aterragem: aterragem
+    corte: corte
+    rota: rota
+    min_enrout: min_enrout
+    flt_level: flt_level
+    min_sec: min_sec
+    hdg: hdg
+    alt_trans: alt_trans
+    via: via
+    niv_trans: niv_trans
+    fltime: fltime
+    blktime: blktime
+
+    BoxLayout:
+        orientation: 'vertical'
+        padding: dp(8)
+        spacing: dp(6)
+
+        Label:
+            id: rota
+            text: ''
+            font_size: '26sp'
+            bold: True
+            size_hint_y: None
+            height: dp(38)
+            halign: 'center'
+            valign: 'middle'
+            text_size: self.size
+
+        BoxLayout:
+            orientation: 'horizontal'
+            spacing: dp(8)
+            size_hint_y: 1
+
+            # Esquerda: bot?es de tempo + registos
+            GridLayout:
+                cols: 2
+                size_hint_x: 0.42
+                spacing: dp(6)
+                padding: [0, dp(4)]
+
+                Button:
+                    id: arranque
+                    text: "START"
+                    size_hint_y: None
+                    height: dp(48)
+                    on_release: root.hora_start()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    padding: [dp(4), 0]
+                    ScrollView:
+                        do_scroll_x: False
+                        GridLayout:
+                            id: box2
+                            cols: 1
+                            size_hint_y: None
+                            height: self.minimum_height
+
+                Button:
+                    id: descolagem
+                    text: "DESCOLAGEM"
+                    size_hint_y: None
+                    height: dp(48)
+                    on_release: root.hora_descolagem()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    padding: [dp(4), 0]
+                    ScrollView:
+                        do_scroll_x: False
+                        GridLayout:
+                            id: box2_1
+                            cols: 1
+                            size_hint_y: None
+                            height: self.minimum_height
+
+                Button:
+                    id: aterragem
+                    text: "ATERRAGEM"
+                    size_hint_y: None
+                    height: dp(48)
+                    on_release: root.hora_aterragem()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    padding: [dp(4), 0]
+                    ScrollView:
+                        do_scroll_x: False
+                        GridLayout:
+                            id: box2_2
+                            cols: 1
+                            size_hint_y: None
+                            height: self.minimum_height
+
+                Button:
+                    id: corte
+                    text: "CORTE"
+                    size_hint_y: None
+                    height: dp(48)
+                    on_release: root.hora_corte()
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    padding: [dp(4), 0]
+                    ScrollView:
+                        do_scroll_x: False
+                        GridLayout:
+                            id: box2_3
+                            cols: 1
+                            size_hint_y: None
+                            height: self.minimum_height
+
+                Widget:
+                Widget:
+
+            # Meio: informa??es do plano
+            ScrollView:
+                size_hint_x: 0.30
+                do_scroll_x: False
+                GridLayout:
+                    cols: 1
+                    size_hint_y: None
+                    height: self.minimum_height
+                    spacing: dp(8)
+                    padding: [dp(4), dp(8)]
+
+                    Label:
+                        id: via
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: hdg
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: flt_level
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: alt_trans
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: niv_trans
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: min_enrout
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+                    Label:
+                        id: min_sec
+                        text: ''
+                        font_size: '14sp'
+                        size_hint_y: None
+                        height: max(dp(24), self.texture_size[1])
+                        text_size: self.width, None
+                        halign: 'left'
+                        valign: 'middle'
+
+            # Direita: estimas
+            BoxLayout:
+                orientation: 'vertical'
+                size_hint_x: 0.28
+                spacing: dp(4)
+
+                Label:
+                    text: 'ESTIMAS'
+                    size_hint_y: None
+                    height: dp(24)
+                    bold: True
+                ScrollView:
+                    do_scroll_x: False
+                    GridLayout:
+                        id: cx
+                        cols: 1
+                        orientation: 'lr-tb'
+                        size_hint_y: None
+                        height: self.minimum_height
+                        spacing: dp(4)
+                        padding: dp(4)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(70)
+            spacing: dp(20)
+
+            Label:
+                id: fltime
+                text: '- HORA DE VOO -'
+                halign: 'center'
+                valign: 'middle'
+                text_size: self.size
+            Label:
+                id: blktime
+                text: '- HORA BLOCO -'
+                halign: 'center'
+                valign: 'middle'
+                text_size: self.size
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(10)
+
+            Button:
+                text: "INICIO"
+                on_release:
+                    app.root.current = "Flight Plan"
+                    root.manager.transition.direction = "right"
+                    root.ids.box2.clear_widgets()
+                    root.ids.box2_1.clear_widgets()
+                    root.ids.box2_2.clear_widgets()
+                    root.ids.box2_3.clear_widgets()
+                    root.ids.cx.clear_widgets()
+            Button:
+                text: "FECHAR"
+                on_release:
+                    app.root.get_screen('Flight Plan').sair(root)
+
+
+<FifthWindow>:
+    name: "procurar"
+
+    posicao: posicao
+
+    BoxLayout:
+        orientation: 'vertical'
+        padding: dp(10)
+        spacing: dp(8)
+
+        BoxLayout:
+            orientation: 'horizontal'
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(6)
+
+            TextInput:
+                id: posicao
+                size_hint_x: 0.45
+                font_size: '16sp'
+                hint_text: 'AD (Partida/Chegada) / Aeronave'
+                multiline: False
+
+            Button:
+                size_hint_x: 0.25
+                text: "Procurar"
+                on_release:
+                    root.ids.bx.clear_widgets(children=None)
+                    root.procura_detalhada()
+
+            Button:
+                size_hint_x: 0.30
+                text: "Listar todos"
+                on_release:
+                    root.ids.bx.clear_widgets(children=None)
+                    root.procurar_todos()
+
+        ScrollView:
+            do_scroll_x: True
+            do_scroll_y: True
+            bar_width: dp(8)
+            GridLayout:
+                id: bx
+                cols: 1
+                orientation: 'lr-tb'
+                size_hint_y: None
+                size_hint_x: None
+                width: max(self.minimum_width, root.width - dp(20))
+                height: self.minimum_height
+                spacing: dp(6)
+                padding: [0, dp(4)]
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+
+            Button:
+                size_hint_x: None
+                width: dp(140)
+                text: "VOLTAR"
+                on_release:
+                    app.root.current = "Flight Plan"
+                    root.manager.transition.direction = "right"
+                    root.ids.bx.clear_widgets(children=None)
+
+
+<Rota>:
+    label: label
+    eta: eta
+    size_hint_y: None
+    height: dp(44)
+    spacing: dp(8)
+    padding: [dp(4), 0]
+
+    Label:
+        id: label
+        font_size: '16sp'
+        text_size: self.size
+        halign: 'left'
+        valign: 'middle'
+    Label:
+        id: eta
+        font_size: '16sp'
+        size_hint_x: 0.4
+        text_size: self.size
+        halign: 'center'
+        valign: 'middle'
+    Button:
+        text: "x"
+        size_hint_x: None
+        width: dp(44)
+        on_release:
+            app.root.get_screen('Waypoints').remover_waypoint(root)
+
+
+<MostraProcura>:
+    data: data
+    aeronave: aeronave
+    partida: partida
+    chegada: chegada
+    radial: radial
+    nivel_v: nivel_v
+    nivel_t: nivel_t
+    alt_t: alt_t
+    msa: msa
+    mea: mea
+    est: est
+    id_voo: id_voo
+
+    size_hint_y: None
+    height: dp(72)
+    size_hint_x: None
+    width: dp(980)
+    padding: [dp(10), dp(6)]
+
+    canvas.before:
+        Color:
+            rgba: 0.2, 0.2, 0.2, 0.8
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [10]
+
+    BoxLayout:
+        orientation: 'vertical'
+        spacing: dp(4)
+
+        BoxLayout:
+            orientation: 'horizontal'
+            spacing: dp(10)
+
+            Button:
+                id: data
+                text: root.data.text if root.data.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(80)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: aeronave
+                text: root.aeronave.text if root.aeronave.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(70)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: partida
+                text: root.partida.text if root.partida.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(70)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: chegada
+                text: root.chegada.text if root.chegada.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(70)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: nivel_v
+                text: root.nivel_v.text if root.nivel_v.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(50)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: radial
+                text: root.radial.text if root.radial.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(60)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: alt_t
+                text: root.alt_t.text if root.alt_t.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(60)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: nivel_t
+                text: root.nivel_t.text if root.nivel_t.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(60)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: mea
+                text: root.mea.text if root.mea.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(60)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Button:
+                id: msa
+                text: root.msa.text if root.msa.text else ''
+                font_size: '14sp'
+                size_hint_x: None
+                width: dp(60)
+                background_color: 0,0,0,0
+                color: 1,1,1,1
+                on_release: root.editar_dados()
+            Label:
+                id: id_voo
+                text: ''
+                size_hint_x: None
+                width: 0
+                opacity: 0
+
+        BoxLayout:
+            orientation: 'horizontal'
+            spacing: dp(5)
+            Label:
+                id: est
+                text: root.est.text if root.est.text else 'N/A'
+                font_size: '12sp'
+                text_size: self.size
+                halign: 'left'
+                valign: 'middle'
+                shorten: True
+                shorten_from: 'right'
+
+
+<ListaProcura>:
+    data: data
+    acft: acft
+    dep: dep
+    arr: arr
+    fl: fl
+    rad: rad
+    alt_trans: alt_trans
+    niv_trans: niv_trans
+    min_enrout: min_enrout
+    min_safe: min_safe
+    estimas: estimas
+
+    size_hint_y: None
+    height: dp(64)
+    size_hint_x: None
+    width: dp(980)
+    padding: [dp(10), dp(6)]
+
+    canvas.before:
+        Color:
+            rgba: 0, 0.9, 0, 0.25
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [10]
+
+    BoxLayout:
+        orientation: 'vertical'
+        spacing: dp(4)
+
+        BoxLayout:
+            orientation: 'horizontal'
+            spacing: dp(10)
+
+            Label:
+                id: data
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(80)
+            Label:
+                id: acft
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(70)
+            Label:
+                id: dep
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(70)
+            Label:
+                id: arr
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(70)
+            Label:
+                id: fl
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(50)
+            Label:
+                id: rad
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(60)
+            Label:
+                id: alt_trans
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(60)
+            Label:
+                id: niv_trans
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(60)
+            Label:
+                id: min_enrout
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(60)
+            Label:
+                id: min_safe
+                font_size: '13sp'
+                bold: True
+                size_hint_x: None
+                width: dp(60)
+
+        BoxLayout:
+            orientation: 'horizontal'
+            Label:
+                id: estimas
+                font_size: '12sp'
+                bold: True
+                text_size: self.size
+                halign: 'left'
+                valign: 'middle'
+
+
+<Pontos>:
+    pto: pto
+    temp: temp
+
+    cols:2
+
+    size_hint_y:None
+    size_hint_x:None
+    height:35
+    width: 150
+
+    Label:
+        id:pto
+        font_size: 20
+
+    Label:
+        id:temp
+        font_size: 20
+
+<Relogio>:
+    cronometro: cronometro
+
+    cols:1
+
+    Label:
+        id: cronometro
+        size_hint_x: None
+        font_size: 20
