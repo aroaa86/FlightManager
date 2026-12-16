@@ -50,7 +50,7 @@ diff '--color=auto' -uNr thorvg/src/loaders/external_webp/meson.build thorvg.mod
 +  include_directories: webp_inc,
 +  dependencies: [webp_lib]
 +)
-@@ -11,4 +16,4 @@
+@@ -9,4 +14,4 @@
        dependencies : webp_dep,
        sources : source_file
        )]
