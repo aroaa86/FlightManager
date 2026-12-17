@@ -3,7 +3,6 @@
 <Button>:
     font_size: '16sp'
     color: 0.3, 0.6, 0.7, 1
-    size_hint: 0.18, 0.08
     #background_normal: ''
     #canvas.before:
         #Color:
@@ -959,8 +958,12 @@ WindowManager:
     cronometro: cronometro
 
     cols:1
+    size_hint_y: None
+    height: dp(44)
 
     Label:
         id: cronometro
-        size_hint_x: None
-        font_size: 20
+        font_size: '18sp'
+        text_size: self.size
+        halign: 'center'
+        valign: 'middle'

@@ -69,6 +69,11 @@ def db_path():
     return resource_path("missoes.db")
 
 
+def normalizar_radial(valor):
+    radial = str(valor or '').strip().rstrip('?°').strip()
+    return f"{radial}°" if radial else ''
+
+
 class BaseDeDados:
 
     def __init__(self):
@@ -428,9 +433,7 @@ class SecondWindow(Screen):  # Página para inserir os dados do plano de voo
             return
 
         data_voo = dt.datetime.now().strftime("%d/%m/%y")
-        radial = (self.radialRumo.text or '').strip()
-        if radial and not radial.endswith('?'):
-            radial = radial + '?'
+        radial = normalizar_radial(self.radialRumo.text)
 
         bd = BaseDeDados()
         bd.tbl_voo()
@@ -578,7 +581,7 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
         # Índices: 0 id,1 partida,2 chegada,3 nivel_voo,4 radial,5 alt_trans,6 niv_trans,7 mea,8 msa,9 aeronave,10 data,11 waypoints
         self.rota.text = f"{voo[1]} / {voo[2]}"
         self.flt_level.text = f"FL - {voo[3]}"
-        self.hdg.text = f"Rumo/Radial - {voo[4]}"
+        self.hdg.text = f"Rumo/Radial - {normalizar_radial(voo[4])}"
         self.alt_trans.text = f"Alt/trans - {voo[5]}'"
         self.niv_trans.text = f"Niv/trans - {voo[6]}"
         self.min_enrout.text = f"MEA - {voo[7]}"
@@ -768,7 +771,7 @@ class MostraProcura(BoxLayout):
         self.ids.partida.text = str(text)
         self.ids.chegada.text = str(text2)
         self.ids.nivel_v.text = str(text3)
-        self.ids.radial.text = str(text4)
+        self.ids.radial.text = normalizar_radial(text4)
         self.ids.alt_t.text = str(text5)
         self.ids.nivel_t.text = str(text6)
         self.ids.mea.text = str(text7)
@@ -825,7 +828,7 @@ class MostraProcura(BoxLayout):
             'aeronave': self.campos_edicao['Aeronave'].text.strip().upper(),
             'partida': self.campos_edicao['Partida'].text.strip().upper(),
             'chegada': self.campos_edicao['Chegada'].text.strip().upper(),
-            'radial': self.campos_edicao['Radial'].text.strip(),
+            'radial': normalizar_radial(self.campos_edicao['Radial'].text),
             'nivel_v': self.campos_edicao['Nível de Voo'].text.strip(),
             'nivel_t': self.campos_edicao['Nível de Transição'].text.strip(),
             'alt_t': self.campos_edicao['Altitude de Transição'].text.strip(),
