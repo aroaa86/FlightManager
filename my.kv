@@ -644,8 +644,7 @@ WindowManager:
             spacing: dp(8)
 
             Button:
-                size_hint_x: None
-                width: dp(140)
+                size_hint_x: 1
                 text: "VOLTAR"
                 on_release:
                     app.root.current = "Flight Plan"
@@ -653,10 +652,14 @@ WindowManager:
                     root.ids.bx.clear_widgets(children=None)
 
             Button:
-                size_hint_x: None
-                width: dp(140)
+                size_hint_x: 1
                 text: "ELIMINAR"
                 on_release: root.eliminar_selecionados()
+
+            Button:
+                size_hint_x: 1
+                text: "HORAS DE VOO"
+                on_release: root.exportar_horas_voo()
 
 
 <Rota>:

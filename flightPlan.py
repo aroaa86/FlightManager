@@ -14,6 +14,13 @@ from kivy.uix.image import Image
 from kivy.utils import platform
 from datetime import datetime
 import datetime as dt
+import csv
+import io
+import os
+import sqlite3
+import time
+
+
 def toast(text, duration=2):
     # Tenta usar KivyMD se dispon?vel; sen?o usa fallback simples.
     try:
@@ -35,8 +42,6 @@ def toast(text, duration=2):
         print(f"[TOAST] {text}")
 
 import sqlite3
-import time
-import os
 
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -74,6 +79,41 @@ def normalizar_radial(valor):
     return f"{radial}°" if radial else ''
 
 
+def calcular_duracao_segundos(inicio, fim):
+    if inicio is None or fim is None:
+        raise ValueError('As datas de início e fim são obrigatórias')
+    return int((fim - inicio).total_seconds())
+
+
+def formatar_duracao(segundos):
+    segundos = int(segundos)
+    if segundos < 0:
+        raise ValueError('A duração não pode ser negativa')
+    horas, resto = divmod(segundos, 3600)
+    minutos, segundos = divmod(resto, 60)
+    return f'{horas:02}:{minutos:02}:{segundos:02}'
+
+
+def construir_csv_horas_voo(voos):
+    conteudo = io.StringIO(newline='')
+    escritor = csv.writer(conteudo, delimiter=';', lineterminator='\r\n')
+    escritor.writerow(['Data', 'Aeronave', 'Partida', 'Chegada', 'Horas de bloco'])
+    total_segundos = 0
+    quantidade = 0
+    for data, aeronave, partida, chegada, segundos in voos:
+        if segundos is None:
+            continue
+        segundos = int(segundos)
+        escritor.writerow([data or '', aeronave or '', partida or '', chegada or '',
+                           formatar_duracao(segundos)])
+        total_segundos += segundos
+        quantidade += 1
+    if not quantidade:
+        return ''
+    escritor.writerow(['TOTAL', '', '', '', formatar_duracao(total_segundos)])
+    return '\ufeff' + conteudo.getvalue()
+
+
 class BaseDeDados:
 
     def __init__(self):
@@ -88,6 +128,59 @@ class BaseDeDados:
                                 nivel_de_voo integer, radial_rumo integer, 
                                 altitude_de_transicao integer, nivel_de_transicao integer, 
                                 mea integer, msa integer, aeronave text, data text)''')
+        self.cursor.execute('PRAGMA table_info(voos)')
+        colunas = {coluna[1] for coluna in self.cursor.fetchall()}
+        if 'bloco_segundos' not in colunas:
+            self.cursor.execute('ALTER TABLE voos ADD COLUMN bloco_segundos integer')
+        self.bd.commit()
+
+    def registrar_bloco_voo(self, id_voo, duracao_segundos):
+        if duracao_segundos is not None:
+            try:
+                duracao_segundos = int(duracao_segundos)
+            except (TypeError, ValueError):
+                return False
+            if duracao_segundos < 0:
+                return False
+        self.cursor = self.bd.cursor()
+        try:
+            self.cursor.execute('UPDATE voos SET bloco_segundos=? WHERE IDVOO=?',
+                                (duracao_segundos, id_voo))
+            self.bd.commit()
+            return self.cursor.rowcount > 0
+        except sqlite3.Error as erro:
+            self.bd.rollback()
+            toast(f'Erro ao guardar a hora de bloco: {erro}', duration=5)
+            return False
+        finally:
+            self.cursor.close()
+
+    def obter_bloco_voo(self, id_voo):
+        self.cursor = self.bd.cursor()
+        try:
+            self.cursor.execute('SELECT bloco_segundos FROM voos WHERE IDVOO=?', (id_voo,))
+            resultado = self.cursor.fetchone()
+            return resultado[0] if resultado else None
+        except sqlite3.Error as erro:
+            toast(f'Erro ao carregar a hora de bloco: {erro}', duration=5)
+            return None
+        finally:
+            self.cursor.close()
+
+    def selecionar_voos_com_bloco(self):
+        self.cursor = self.bd.cursor()
+        try:
+            self.cursor.execute('''SELECT data, aeronave, ad_de_partida, ad_de_chegada,
+                                         bloco_segundos
+                                  FROM voos
+                                  WHERE bloco_segundos IS NOT NULL
+                                  ORDER BY IDVOO''')
+            return self.cursor.fetchall()
+        except sqlite3.Error as erro:
+            toast(f'Erro ao carregar as horas de voo: {erro}', duration=5)
+            return []
+        finally:
+            self.cursor.close()
 
     # Cria a tabela estimas, onde serão armazenadas as estimas, inseridas pelo ‘user’
     def inserir_tbl_voo(self, partida, destino,
@@ -560,6 +653,7 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.horas = {'START': None, 'DESCOLAGEM': None, 'ATERRAGEM': None, 'CORTE': None}
+        self.instantes = {'START': None, 'DESCOLAGEM': None, 'ATERRAGEM': None, 'CORTE': None}
         self.eet = []
         self.data_desc = None
 
@@ -578,6 +672,7 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
         self.fltime.text = "- HORA DE VOO - "
         self.blktime.text = "- HORA BLOCO - "
         self.horas = {'START': None, 'DESCOLAGEM': None, 'ATERRAGEM': None, 'CORTE': None}
+        self.instantes = {'START': None, 'DESCOLAGEM': None, 'ATERRAGEM': None, 'CORTE': None}
         self.data_desc = None
 
     def entrada(self):
@@ -605,6 +700,9 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
             return
 
         App.get_running_app().id_voo_atual = id_do_voo
+        bloco_segundos = bd.obter_bloco_voo(id_do_voo)
+        if bloco_segundos is not None:
+            self.blktime.text = "- HORA BLOCO - \n\n       " + formatar_duracao(bloco_segundos)
         self.eet = bd.selecionar_estimas_por_voo(id_do_voo) or []
 
         # Índices: 0 id,1 partida,2 chegada,3 nivel_voo,4 radial,5 alt_trans,6 niv_trans,7 mea,8 msa,9 aeronave,10 data,11 waypoints
@@ -639,28 +737,34 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
             self.mensagem(self.sms1)
             return
         if self.horas['START'] is None:
-            data_start = dt.datetime.now().strftime("%H:%M:%S")
+            instante_start = dt.datetime.now()
+            data_start = instante_start.strftime("%H:%M:%S")
             self.ids.box2.clear_widgets()
             self.ids.box2.add_widget(Relogio(data_start))
             self.horas['START'] = data_start
+            self.instantes['START'] = instante_start
         else:
             self.ids.box2.clear_widgets()
             self.horas['START'] = None
+            self.instantes['START'] = None
 
     def hora_descolagem(self):
         if self.horas['START'] is None:
             self.mensagem(self.sms2)
             return
         if self.horas['DESCOLAGEM'] is None:
-            self.data_desc = dt.datetime.now().strftime("%H:%M:%S")
+            instante_descolagem = dt.datetime.now()
+            self.data_desc = instante_descolagem.strftime("%H:%M:%S")
             self.ids.box2_1.clear_widgets()
             self.ids.box2_1.add_widget(Relogio(self.data_desc))
             self.horas['DESCOLAGEM'] = self.data_desc
+            self.instantes['DESCOLAGEM'] = instante_descolagem
             self.ids.cx.clear_widgets()
             self.dar_estima()
         elif self.horas['ATERRAGEM'] is None:
             self.ids.box2_1.clear_widgets()
             self.horas['DESCOLAGEM'] = None
+            self.instantes['DESCOLAGEM'] = None
             self.data_desc = None
             self.ids.cx.clear_widgets()
             for nome, _tempo in self.eet:
@@ -671,15 +775,18 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
             self.mensagem(self.sms3)
             return
         if self.horas['ATERRAGEM'] is None:
-            data_aterr = dt.datetime.now().strftime("%H:%M:%S")
+            instante_aterragem = dt.datetime.now()
+            data_aterr = instante_aterragem.strftime("%H:%M:%S")
             self.ids.box2_2.clear_widgets()
             self.ids.box2_2.add_widget(Relogio(data_aterr))
             self.horas['ATERRAGEM'] = data_aterr
-            hora_de_voo = datetime.strptime(data_aterr, "%H:%M:%S") - datetime.strptime(self.data_desc, "%H:%M:%S")
-            self.fltime.text = "- HORA DE VOO - \n\n" + "       " + str(hora_de_voo)
+            self.instantes['ATERRAGEM'] = instante_aterragem
+            duracao_voo = calcular_duracao_segundos(self.instantes['DESCOLAGEM'], instante_aterragem)
+            self.fltime.text = "- HORA DE VOO - \n\n" + "       " + formatar_duracao(duracao_voo)
         elif self.horas['CORTE'] is None:
             self.ids.box2_2.clear_widgets()
             self.horas['ATERRAGEM'] = None
+            self.instantes['ATERRAGEM'] = None
             self.fltime.text = "- HORA DE VOO - "
 
     def hora_corte(self):
@@ -687,15 +794,33 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
             self.mensagem(self.sms4)
             return
         if self.horas['CORTE'] is None:
-            data_corte = dt.datetime.now().strftime("%H:%M:%S")
+            instante_corte = dt.datetime.now()
+            try:
+                duracao_bloco = calcular_duracao_segundos(self.instantes['START'], instante_corte)
+            except ValueError:
+                toast('Registe novamente o START deste voo antes do corte', duration=5)
+                return
+            if duracao_bloco < 0:
+                toast('A hora de corte não pode ser anterior ao START', duration=5)
+                return
+            id_voo = getattr(App.get_running_app(), 'id_voo_atual', None)
+            if not id_voo or not BaseDeDados().registrar_bloco_voo(id_voo, duracao_bloco):
+                toast('Não foi possível guardar a hora de bloco', duration=5)
+                return
+            data_corte = instante_corte.strftime("%H:%M:%S")
             self.ids.box2_3.clear_widgets()
             self.ids.box2_3.add_widget(Relogio(data_corte))
             self.horas['CORTE'] = data_corte
-            hora_bloco = datetime.strptime(data_corte, "%H:%M:%S") - datetime.strptime(self.horas['START'], "%H:%M:%S")
-            self.blktime.text = "- HORA BLOCO - \n\n" + "       " + str(hora_bloco)
+            self.instantes['CORTE'] = instante_corte
+            self.blktime.text = "- HORA BLOCO - \n\n" + "       " + formatar_duracao(duracao_bloco)
         else:
+            id_voo = getattr(App.get_running_app(), 'id_voo_atual', None)
+            if id_voo and not BaseDeDados().registrar_bloco_voo(id_voo, None):
+                toast('Não foi possível remover a hora de bloco guardada', duration=5)
+                return
             self.ids.box2_3.clear_widgets()
             self.horas['CORTE'] = None
+            self.instantes['CORTE'] = None
             self.blktime.text = "- HORA BLOCO - "
 
     def dar_estima(self):
@@ -786,6 +911,39 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
             self.ids.bx.clear_widgets()
             return
         self._preencher(linhas)
+
+    def exportar_horas_voo(self, *args):
+        bd = BaseDeDados()
+        conteudo = construir_csv_horas_voo(bd.selecionar_voos_com_bloco())
+        if not conteudo:
+            toast('Ainda não há voos com hora de bloco registada', duration=5)
+            return
+
+        nome_ficheiro = 'horas_de_voo_' + datetime.now().strftime('%Y%m%d_%H%M%S') + '.csv'
+        app = App.get_running_app()
+        pasta = getattr(app, 'user_data_dir', None) or APP_DIR
+        caminho = os.path.join(pasta, nome_ficheiro)
+        try:
+            os.makedirs(pasta, exist_ok=True)
+            with open(caminho, 'w', encoding='utf-8', newline='') as ficheiro:
+                ficheiro.write(conteudo)
+        except OSError as erro:
+            toast(f'Erro ao guardar o CSV: {erro}', duration=5)
+            return
+        try:
+            self._abrir_csv_em_popup(conteudo)
+        except Exception as erro:
+            toast(f'CSV guardado localmente, mas não foi possível abri-lo: {erro}', duration=7)
+            return
+        toast('CSV de horas de voo guardado localmente e aberto', duration=5)
+
+    def _abrir_csv_em_popup(self, conteudo):
+        visualizador = TextInput(
+            text=conteudo.lstrip('\ufeff'), readonly=True, multiline=True,
+            font_size='14sp', size_hint=(1, 1))
+        popup = Popup(title='Horas de voo', content=visualizador,
+                      size_hint=(0.95, 0.9), auto_dismiss=True)
+        popup.open()
 
     def eliminar_selecionados(self, *args):
         selecionados = [
