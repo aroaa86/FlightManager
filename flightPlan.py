@@ -5,8 +5,10 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.popup import Popup
+from kivy.metrics import dp
 from kivy.properties import BooleanProperty, ObjectProperty
 from kivy.core.window import Window
 from kivy.animation import Animation
@@ -894,6 +896,7 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
         bd.selecionar_todos_tbl_voo()
         linhas = bd.linhas or []
         if not linhas:
+            self.todos_selecionados = False
             self.ids.bx.clear_widgets()
             toast('Sem voos na lista', duration=5)
             return
@@ -914,7 +917,8 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
 
     def exportar_horas_voo(self, *args):
         bd = BaseDeDados()
-        conteudo = construir_csv_horas_voo(bd.selecionar_voos_com_bloco())
+        voos = bd.selecionar_voos_com_bloco()
+        conteudo = construir_csv_horas_voo(voos)
         if not conteudo:
             toast('Ainda não há voos com hora de bloco registada', duration=5)
             return
@@ -931,18 +935,53 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
             toast(f'Erro ao guardar o CSV: {erro}', duration=5)
             return
         try:
-            self._abrir_csv_em_popup(conteudo)
+            self._abrir_tabela_horas_voo(voos)
         except Exception as erro:
-            toast(f'CSV guardado localmente, mas não foi possível abri-lo: {erro}', duration=7)
+            toast(f'CSV guardado localmente, mas não foi possível abrir a tabela: {erro}', duration=7)
             return
-        toast('CSV de horas de voo guardado localmente e aberto', duration=5)
+        toast('CSV guardado localmente; tabela de horas de voo aberta', duration=5)
 
-    def _abrir_csv_em_popup(self, conteudo):
-        visualizador = TextInput(
-            text=conteudo.lstrip('\ufeff'), readonly=True, multiline=True,
-            font_size='14sp', size_hint=(1, 1))
-        popup = Popup(title='Horas de voo', content=visualizador,
-                      size_hint=(0.95, 0.9), auto_dismiss=True)
+    def _abrir_tabela_horas_voo(self, voos):
+        registos = [
+            (data or '', aeronave or '', f'{partida or ""} → {chegada or ""}',
+             formatar_duracao(segundos))
+            for data, aeronave, partida, chegada, segundos in voos
+            if segundos is not None
+        ]
+        total_segundos = sum(int(voo[4]) for voo in voos if voo[4] is not None)
+
+        conteudo = BoxLayout(orientation='vertical', padding=dp(8), spacing=dp(6))
+        conteudo.add_widget(Label(
+            text=f'Voos registados: {len(registos)}', size_hint_y=None, height=dp(26)))
+        conteudo.add_widget(Label(
+            text=f'Total de horas de bloco: {formatar_duracao(total_segundos)}',
+            bold=True, size_hint_y=None, height=dp(28)))
+
+        tabela = GridLayout(
+            cols=1, size_hint_y=None, spacing=dp(2), padding=dp(4),
+            height=dp((len(registos) + 1) * 42 + len(registos) * 2 + 8))
+
+        def adicionar_linha(valores, cabecalho=False):
+            linha = BoxLayout(
+                orientation='horizontal', size_hint_y=None,
+                height=dp(42), spacing=dp(2))
+            for valor, peso in zip(valores, (0.23, 0.23, 0.32, 0.22)):
+                celula = Label(
+                    text=str(valor), bold=cabecalho, size_hint_x=peso,
+                    halign='center', valign='middle', shorten=True)
+                celula.bind(size=lambda widget, *_: setattr(widget, 'text_size', widget.size))
+                linha.add_widget(celula)
+            tabela.add_widget(linha)
+
+        adicionar_linha(('Data', 'Aeronave', 'Rota', 'Bloco'), cabecalho=True)
+        for registo in registos:
+            adicionar_linha(registo)
+
+        scroll = ScrollView(do_scroll_x=False, do_scroll_y=True, bar_width=dp(6))
+        scroll.add_widget(tabela)
+        conteudo.add_widget(scroll)
+        popup = Popup(title='Horas de voo', content=conteudo,
+                      size_hint=(0.96, 0.9), auto_dismiss=True)
         popup.open()
 
     def eliminar_selecionados(self, *args):
@@ -968,12 +1007,9 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
             if not apagados:
                 popup.dismiss()
                 return
-            for widget in selecionados:
-                if widget.parent is self.ids.bx:
-                    self.ids.bx.remove_widget(widget)
-            self.atualizar_estado_selecao()
             popup.dismiss()
             toast(f'{apagados} voo(s) eliminado(s) com sucesso', duration=4)
+            self.procurar_todos()
 
         btn_eliminar = Button(text='Eliminar', size_hint_y=None, height=44)
         btn_cancelar = Button(text='Cancelar', size_hint_y=None, height=44)
