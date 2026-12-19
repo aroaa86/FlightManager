@@ -7,7 +7,7 @@ from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.popup import Popup
-from kivy.properties import ObjectProperty
+from kivy.properties import BooleanProperty, ObjectProperty
 from kivy.core.window import Window
 from kivy.animation import Animation
 from kivy.uix.image import Image
@@ -333,6 +333,35 @@ class BaseDeDados:
             toast(f'Erro ao apagar dados: {error}', duration=5)
             self.bd.rollback()
             return False
+        finally:
+            if self.cursor:
+                self.cursor.close()
+
+    def apagar_varios_dados(self, ids_voo):
+        try:
+            ids = tuple(dict.fromkeys(int(id_voo) for id_voo in ids_voo))
+        except (TypeError, ValueError):
+            toast('Identificadores de voo inválidos', duration=5)
+            return 0
+
+        if not ids:
+            return 0
+
+        self.cursor = self.bd.cursor()
+        placeholders = ','.join('?' for _ in ids)
+        try:
+            self.tbl_estimas()
+            self.cursor.execute(
+                f"DELETE FROM estimas WHERE id_voo IN ({placeholders})", ids)
+            self.cursor.execute(
+                f"DELETE FROM voos WHERE IDVOO IN ({placeholders})", ids)
+            apagados = self.cursor.rowcount
+            self.bd.commit()
+            return apagados
+        except sqlite3.Error as error:
+            toast(f'Erro ao apagar voos: {error}', duration=5)
+            self.bd.rollback()
+            return 0
         finally:
             if self.cursor:
                 self.cursor.close()
@@ -685,6 +714,7 @@ class FourthWindow(Screen):  # Página para uso do plano inserido (botão inicia
 
 class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
     posicao = ObjectProperty(None)
+    todos_selecionados = BooleanProperty(False)
     data = 'Data'
     acft = 'Aeronave'
     dep = 'Partida'
@@ -697,21 +727,41 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
     min_safe = 'MSA'
     estimas = 'Estimas'
 
+    def selecionar_todos(self, selecionado):
+        voos = [widget for widget in self.ids.bx.children
+                if isinstance(widget, MostraProcura)]
+        for voo in voos:
+            voo.selecionado = selecionado
+        self.atualizar_estado_selecao()
+
+    def atualizar_estado_selecao(self, *args):
+        voos = [widget for widget in self.ids.bx.children
+                if isinstance(widget, MostraProcura)]
+        self.todos_selecionados = bool(voos) and all(
+            voo.selecionado for voo in voos)
+        cabecalho = next((widget for widget in self.ids.bx.children
+                          if isinstance(widget, ListaProcura)), None)
+        if cabecalho:
+            cabecalho.ids.selecionar_todos.state = (
+                'down' if self.todos_selecionados else 'normal')
+
     def _cabecalho(self):
         if not self.ids.bx.children:
             self.ids.bx.add_widget(ListaProcura(self.data, self.acft, self.dep, self.arr,
                                                 self.fl, self.rad, self.alt_trans,
                                                 self.niv_trans, self.min_enrout, self.min_safe,
-                                                self.estimas))
+                                                self.estimas, selection_screen=self))
 
     def _preencher(self, linhas):
+        self.todos_selecionados = False
         self.ids.bx.clear_widgets()
         self._cabecalho()
         for linha in linhas:
             # SELECT: 0 id,1 partida,2 chegada,3 nivel_voo,4 radial,5 alt_trans,6 niv_trans,7 mea,8 msa,9 aeronave,10 data,11 waypoints
             self.ids.bx.add_widget(MostraProcura(
                 linha[1], linha[2], linha[3], linha[4], linha[5], linha[6],
-                linha[7], linha[8], linha[9], linha[10], linha[11], linha[0]
+                linha[7], linha[8], linha[9], linha[10], linha[11], linha[0],
+                selection_screen=self
             ))
 
     def procurar_todos(self):
@@ -737,6 +787,45 @@ class FifthWindow(Screen):  # janela para procurar um voo (botão procurar)
             return
         self._preencher(linhas)
 
+    def eliminar_selecionados(self, *args):
+        selecionados = [
+            widget for widget in self.ids.bx.children
+            if isinstance(widget, MostraProcura) and widget.selecionado
+        ]
+        if not selecionados:
+            toast('Seleccione pelo menos um voo para eliminar', duration=4)
+            return
+
+        ids_voo = [widget.ids.id_voo.text for widget in selecionados]
+        quantidade = len(ids_voo)
+        conteudo = BoxLayout(orientation='vertical', padding=10, spacing=10)
+        conteudo.add_widget(Label(
+            text=f'Tem certeza que deseja eliminar os {quantidade} voos seleccionados?'))
+        botoes = BoxLayout(orientation='horizontal', size_hint_y=None, height=48, spacing=10)
+        popup = Popup(title='Confirmar eliminação', content=conteudo, size_hint=(0.9, 0.35))
+
+        def confirmar(*_args):
+            bd = BaseDeDados()
+            apagados = bd.apagar_varios_dados(ids_voo)
+            if not apagados:
+                popup.dismiss()
+                return
+            for widget in selecionados:
+                if widget.parent is self.ids.bx:
+                    self.ids.bx.remove_widget(widget)
+            self.atualizar_estado_selecao()
+            popup.dismiss()
+            toast(f'{apagados} voo(s) eliminado(s) com sucesso', duration=4)
+
+        btn_eliminar = Button(text='Eliminar', size_hint_y=None, height=44)
+        btn_cancelar = Button(text='Cancelar', size_hint_y=None, height=44)
+        btn_eliminar.bind(on_release=confirmar)
+        btn_cancelar.bind(on_release=popup.dismiss)
+        botoes.add_widget(btn_eliminar)
+        botoes.add_widget(btn_cancelar)
+        conteudo.add_widget(botoes)
+        popup.open()
+
 
 class Rota(BoxLayout):
     label = ObjectProperty(None)
@@ -749,6 +838,8 @@ class Rota(BoxLayout):
 
 
 class MostraProcura(BoxLayout):
+    selecionado = BooleanProperty(False)
+    selection_screen = ObjectProperty(None)
     data = ObjectProperty(None)
     aeronave = ObjectProperty(None)
     partida = ObjectProperty(None)
@@ -919,6 +1010,7 @@ class MostraProcura(BoxLayout):
 
 
 class ListaProcura(BoxLayout):
+    selection_screen = ObjectProperty(None)
     data = ObjectProperty(None)
     acft = ObjectProperty(None)
     dep = ObjectProperty(None)
